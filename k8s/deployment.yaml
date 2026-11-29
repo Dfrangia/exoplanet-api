@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: api
-          image: ghcr.io/team-owner/team-repo:sha-replace-with-published-commit
+          image: ghcr.io/dfrangia/exoplanet-api:sha-71593f5733739d9342136ba921ea3cb00481b4d8
           ports:
             - containerPort: 8000
           env:

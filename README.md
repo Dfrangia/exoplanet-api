@@ -8,7 +8,6 @@ Install Python 3.12. From the project root, create and activate a virtual enviro
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate
 python -m pip install -r requirements-test.txt
 python -m unittest discover -s tests -v
 python -m uvicorn app.main:app --port 8000
