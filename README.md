@@ -8,6 +8,7 @@ Install Python 3.12. From the project root, create and activate a virtual enviro
 
 ```bash
 python -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements-test.txt
 python -m unittest discover -s tests -v
 python -m uvicorn app.main:app --port 8000
@@ -53,13 +54,12 @@ The workflow runs on pushes to `main` and on pull requests. It runs API tests fi
 
 ## Deploy to kind
 
-Install Docker, kind, and kubectl. Run these commands in Bash from the project root. Set `IMAGE` to the exact tag from the successful GHCR workflow.
+Install Docker, kind, and kubectl. Run these commands from the project root. The Deployment manifest pins the GHCR image verified on kind.
 
 ```bash
 kind create cluster --name exoplanets
-IMAGE=ghcr.io/your-owner/your-repo:sha-your-full-commit-sha
 kubectl apply -f k8s/service.yaml
-kubectl set image --local -f k8s/deployment.yaml api="$IMAGE" -o yaml | kubectl apply -f -
+kubectl apply -f k8s/deployment.yaml
 kubectl apply -k k8s/proxy
 kubectl rollout status deployment/exoplanet-api --timeout=120s
 kubectl rollout status deployment/exoplanet-proxy --timeout=120s
@@ -67,7 +67,7 @@ kubectl get deployments,pods,services
 kubectl port-forward service/exoplanet-proxy 8080:8080
 ```
 
-Stop Compose before forwarding port 8080. Open [the cluster catalog](http://localhost:8080) or run `curl -fsS http://localhost:8080/health` in a second terminal. Once the team has a real GHCR image, update the placeholder image in `k8s/deployment.yaml` to the published SHA tag before tagging the final commit. Use a previously published app image whose code matches the final app.
+Stop Compose before forwarding port 8080. Open [the cluster catalog](http://localhost:8080) or run `curl -fsS http://localhost:8080/health` in a second terminal.
 
 ## Operations rehearsal
 
@@ -93,7 +93,7 @@ kubectl delete pod "$POD"
 kubectl get pods -l app=exoplanet-api --watch
 ```
 
-For troubleshooting, use `kubectl get pods` for status, `kubectl describe pod <pod-name>` for events and readiness failures, and `kubectl logs deployment/exoplanet-api` or `kubectl logs deployment/exoplanet-proxy` for request and startup logs. An image pull failure appears in pod events before app logs are available. Compare the image reference with GHCR, check public access, apply the corrected manifest, and confirm rollout and health. Record the actual issue your team diagnoses and fixes here before the demo.
+For troubleshooting, use `kubectl get pods` for status, `kubectl describe pod <pod-name>` for events and readiness failures, and `kubectl logs deployment/exoplanet-api` or `kubectl logs deployment/exoplanet-proxy` for request and startup logs. An image pull failure appears in pod events before app logs are available. Compare the image reference with GHCR, check public access, apply the corrected manifest, and confirm rollout and health. During the first kind deployment, the API pods reported `ErrImagePull`. Kubernetes events showed that GHCR returned `401 Unauthorized` on the anonymous pull, and Nginx returned `502` while the API had no ready pods. We confirmed the kind node could pull the pinned image with `crictl pull`, restarted the API Deployment, and verified that `/health` returned `{"status":"ok"}` through Nginx.
 
 ## Architecture notes
 
