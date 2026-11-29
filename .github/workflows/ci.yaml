@@ -36,7 +36,7 @@ jobs:
         run: |
           docker run --rm -d --name exoplanet-ci -p 127.0.0.1:8000:8000 "$APP_IMAGE"
           trap 'docker logs exoplanet-ci; docker stop exoplanet-ci' EXIT
-          curl --retry 10 --retry-connrefused --retry-delay 1 --max-time 5 -fsS http://127.0.0.1:8000/health
+          curl --retry 14 --retry-all-errors --retry-delay 1 --retry-max-time 30 --max-time 2 -fsS http://127.0.0.1:8000/health
           curl -fsS http://127.0.0.1:8000/
       - name: Publish image to GHCR
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
