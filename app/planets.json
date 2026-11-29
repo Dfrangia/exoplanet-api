@@ -1,0 +1,34 @@
+[
+  {
+    "id": "51-peg-b",
+    "name": "51 Peg b",
+    "host_star": "51 Peg",
+    "discovery_method": "Radial Velocity",
+    "discovery_year": 1995,
+    "source": "https://exoplanetarchive.ipac.caltech.edu/overview/51%20Pegasi%20b"
+  },
+  {
+    "id": "hd-209458-b",
+    "name": "HD 209458 b",
+    "host_star": "HD 209458",
+    "discovery_method": "Radial Velocity",
+    "discovery_year": 1999,
+    "source": "https://exoplanetarchive.ipac.caltech.edu/overview/HD_209458"
+  },
+  {
+    "id": "kepler-186-f",
+    "name": "Kepler-186 f",
+    "host_star": "Kepler-186",
+    "discovery_method": "Transit",
+    "discovery_year": 2014,
+    "source": "https://exoplanetarchive.ipac.caltech.edu/overview/Kepler-186%20f"
+  },
+  {
+    "id": "trappist-1-e",
+    "name": "TRAPPIST-1 e",
+    "host_star": "TRAPPIST-1",
+    "discovery_method": "Transit",
+    "discovery_year": 2017,
+    "source": "https://exoplanetarchive.ipac.caltech.edu/overview/TRAPPIST-1e"
+  }
+]

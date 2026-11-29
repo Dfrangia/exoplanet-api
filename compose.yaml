@@ -1,0 +1,22 @@
+services:
+  api:
+    build: .
+    environment:
+      APP_TITLE: "${APP_TITLE:-Exoplanet Explorer}"
+      TEAM_NAME: "${TEAM_NAME:-IT-390 Exoplanet Team}"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8000/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+  proxy:
+    image: nginx:1.28-alpine
+    environment:
+      API_UPSTREAM: api:8000
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./k8s/proxy/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+    depends_on:
+      api:
+        condition: service_healthy

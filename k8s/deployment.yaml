@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: exoplanet-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: exoplanet-api
+  template:
+    metadata:
+      labels:
+        app: exoplanet-api
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/team-owner/team-repo:sha-replace-with-published-commit
+          ports:
+            - containerPort: 8000
+          env:
+            - name: APP_TITLE
+              value: Exoplanet Explorer
+            - name: TEAM_NAME
+              value: IT-390 Exoplanet Team
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 5
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false

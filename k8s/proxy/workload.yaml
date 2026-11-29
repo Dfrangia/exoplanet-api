@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: exoplanet-proxy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: exoplanet-proxy
+  template:
+    metadata:
+      labels:
+        app: exoplanet-proxy
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.28-alpine
+          env:
+            - name: API_UPSTREAM
+              value: exoplanet-api:8000
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+          volumeMounts:
+            - name: template
+              mountPath: /etc/nginx/templates
+              readOnly: true
+      volumes:
+        - name: template
+          configMap:
+            name: exoplanet-proxy-template
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: exoplanet-proxy
+spec:
+  selector:
+    app: exoplanet-proxy
+  ports:
+    - port: 8080
+      targetPort: 8080

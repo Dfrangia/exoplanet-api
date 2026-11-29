@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exoplanet Explorer</title>
+<style>
+  :root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #101827; color: #e9eff8; }
+  body { max-width: 52rem; margin: 3rem auto; padding: 0 1rem; }
+  h1 { font-size: clamp(2rem, 6vw, 3.5rem); margin: .2em 0; }
+  p { color: #bdcce0; }
+  a, button { color: #9dd9ff; }
+  button, select { font: inherit; padding: .35rem .65rem; border: 1px solid #6481a4; border-radius: .35rem; background: #19283c; }
+  button { cursor: pointer; text-align: left; }
+  ul { padding: 0; display: grid; gap: .6rem; list-style: none; }
+  li, #details { padding: .8rem; background: #19283c; border-radius: .5rem; }
+  li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  dl div { display: flex; gap: 1rem; margin: .5rem 0; }
+  dt { font-weight: bold; }
+  dd { margin: 0; }
+</style>
+</head>
+<body>
+<header>
+  <p id="team"></p>
+  <h1 id="title">Exoplanet Explorer</h1>
+  <p>Browse a sample of confirmed planets from the NASA Exoplanet Archive.</p>
+  <p><a href="/docs">Open API documentation</a></p>
+</header>
+<main>
+  <label for="method">Discovery method</label>
+  <select id="method">
+    <option value="">All methods</option>
+    <option>Transit</option>
+    <option>Radial Velocity</option>
+  </select>
+  <p id="status" role="status"></p>
+  <ul id="planets"></ul>
+  <section id="details" aria-label="Planet details" tabindex="-1" hidden></section>
+</main>
+<script>
+  const method = document.querySelector('#method');
+  const status = document.querySelector('#status');
+  const list = document.querySelector('#planets');
+  const details = document.querySelector('#details');
+  let requestId = 0;
+
+  function element(tag, text) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    return node;
+  }
+
+  async function getJson(path) {
+    const response = await fetch(path);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.json();
+  }
+
+  async function loadPlanets() {
+    const currentRequest = ++requestId;
+    list.replaceChildren();
+    details.hidden = true;
+    status.textContent = 'Loading planets…';
+    try {
+      const query = method.value ? `?method=${encodeURIComponent(method.value)}` : '';
+      const planets = await getJson('/api/planets' + query);
+      if (currentRequest !== requestId) return;
+      status.textContent = planets.length ? `${planets.length} planets found` : 'No matching planets.';
+      for (const planet of planets) {
+        const row = document.createElement('li');
+        const open = element('button', planet.name);
+        open.addEventListener('click', () => showPlanet(planet.id));
+        row.append(open, element('span', planet.discovery_method));
+        list.append(row);
+      }
+    } catch {
+      if (currentRequest === requestId) status.textContent = 'Could not load the catalog.';
+    }
+  }
+
+  async function showPlanet(id) {
+    const currentRequest = ++requestId;
+    details.hidden = true;
+    try {
+      const planet = await getJson(`/api/planets/${encodeURIComponent(id)}`);
+      if (currentRequest !== requestId) return;
+      const facts = document.createElement('dl');
+      for (const [label, value] of [
+        ['Host star', planet.host_star],
+        ['Discovery method', planet.discovery_method],
+        ['Discovery year', planet.discovery_year]
+      ]) {
+        const fact = document.createElement('div');
+        fact.append(element('dt', label), element('dd', value));
+        facts.append(fact);
+      }
+      const source = element('a', 'View in the NASA Exoplanet Archive');
+      source.href = planet.source;
+      details.replaceChildren(element('h2', planet.name), facts, source);
+      details.hidden = false;
+      details.focus();
+    } catch {
+      if (currentRequest === requestId) status.textContent = 'Could not load planet details.';
+    }
+  }
+
+  getJson('/api/config').then(config => {
+    document.title = config.title;
+    document.querySelector('#title').textContent = config.title;
+    document.querySelector('#team').textContent = config.team_name;
+  }).catch(error => console.error('Could not load site configuration', error));
+  method.addEventListener('change', loadPlanets);
+  loadPlanets();
+</script>
+</body>
+</html>
